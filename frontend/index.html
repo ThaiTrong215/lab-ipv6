@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPv6 Resource Monitor | Vibe Code</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="dynamic-background"></div>
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <div class="cube-icon">
+                    <div class="cube-face cube-front"></div>
+                    <div class="cube-face cube-top"></div>
+                    <div class="cube-face cube-right"></div>
+                </div>
+                <h1>IPv6 Resource <span>Monitor</span></h1>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-item active" data-filter="all">
+                    <div class="stat-value" id="stat-total">0</div>
+                    <div class="stat-label">Total Servers</div>
+                </div>
+                <div class="stat-item" data-filter="ipv4">
+                    <div class="stat-value text-blue" id="stat-ipv4">0</div>
+                    <div class="stat-label">IPv4</div>
+                </div>
+                <div class="stat-item" data-filter="ipv6">
+                    <div class="stat-value text-purple" id="stat-ipv6">0</div>
+                    <div class="stat-label">IPv6</div>
+                </div>
+                <div class="stat-item" data-filter="online">
+                    <div class="stat-value text-green" id="stat-online">0</div>
+                    <div class="stat-label">In Use</div>
+                </div>
+                <div class="stat-item" data-filter="offline">
+                    <div class="stat-value text-gray" id="stat-offline">0</div>
+                    <div class="stat-label">Unused</div>
+                </div>
+            </div>
+        </header>
+
+        <div class="glass-panel main-content">
+            <div class="toolbar">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Search by Hostname or IP...">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </div>
+                <div class="action-box">
+                    <input type="file" id="importFile" accept=".xlsx" style="display: none;">
+                    <button id="exportBtn" class="btn-export" title="Xuất báo cáo Excel kèm chẩn đoán AI">📤 Xuất Báo
+                        Cáo</button>
+                    <button id="importBtn" class="btn-import" title="Nhập danh sách server từ file Excel">📥 Nhập
+                        Excel</button>
+                    <button id="addServerBtn" class="btn-primary">+ Thêm Server</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="monitor-table">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Hostname</th>
+                            <th>Role</th>
+                            <th>IPv4 (Mgmt)</th>
+                            <th>IPv6 (Monitored)</th>
+                            <th>Prefix</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="server-list">
+                        <!-- Rows will be injected here via JS -->
+                        <tr>
+                            <td colspan="7" class="loading-state">Loading data from Excel...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination">
+                <button id="prevPage" class="btn-page" disabled>&laquo; Trước</button>
+                <div id="pageInfo">Trang 1 / 1</div>
+                <button id="nextPage" class="btn-page">Sau &raquo;</button>
+            </div>
+        </div>
+
+        <footer>
+            <p>Vibe Code Engineering &copy; 2026. Auto-syncing from Excel source.</p>
+        </footer>
+    </div>
+
+    <!-- Modal Form -->
+    <div id="addModal" class="modal">
+        <div class="modal-content glass-panel">
+            <span class="close-btn">&times;</span>
+            <h2 id="modalTitle">Thêm Server & IPv6 mới</h2>
+            <p class="modal-desc" id="modalDesc">Dữ liệu này sẽ tự động ghi đè vào file Excel ngay lập tức.</p>
+            <form id="addServerForm">
+                <div class="form-group">
+                    <label>Hostname</label>
+                    <input type="text" id="m_hostname" required placeholder="VD: SRV-WEB-02">
+                </div>
+                <div class="form-group">
+                    <label>Role</label>
+                    <input type="text" id="m_role" required placeholder="VD: Web Server">
+                </div>
+                <div class="form-group">
+                    <label>IPv4 Address (Quản trị)</label>
+                    <input type="text" id="m_ipv4" required placeholder="VD: 192.168.1.100">
+                </div>
+                <div class="form-group">
+                    <label>IPv6 Address (Cần Giám sát ping)</label>
+                    <input type="text" id="m_ipv6" placeholder="VD: fd00::40 (Không bắt buộc)">
+                </div>
+                <div class="form-group">
+                    <label>Subnet Prefix</label>
+                    <input type="text" id="m_prefix" required placeholder="VD: 255.255.255.0 / 64">
+                </div>
+                <button type="submit" class="btn-primary w-100" id="modalSubmitBtn">Lưu & Bắt đầu Giám sát</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- AI Diagnosis Modal -->
+    <div id="aiModal" class="modal">
+        <div class="modal-content glass-panel ai-modal-width">
+            <span class="close-btn" id="closeAiModal">&times;</span>
+            <div class="ai-header">
+                <div class="ai-icon">✨</div>
+                <h2>Chẩn đoán Nà Ná Na Nà Na <span>AI</span></h2>
+            </div>
+            <div class="ai-body">
+                <div id="aiLoading" class="ai-loading">
+                    <div class="spinner"></div>
+                    <p>Đang phân tích cấu hình hệ thống...</p>
+                </div>
+                <div id="aiResult" class="ai-result">
+                    <!-- Markdown content will be rendered here -->
+                </div>
+            </div>
+            <button class="btn-primary w-100" id="closeAiBtn">Đóng bản tin</button>
+        </div>
+    </div>
+
+    <!-- Import Results Modal -->
+    <div id="importResultModal" class="modal">
+        <div class="modal-content glass-panel import-result-content">
+            <span class="close-btn" id="closeImportResult">&times;</span>
+            <div id="importResultMessage"></div>
+            <button class="btn btn-primary w-100" id="importResultOk">Xác nhận</button>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+
+</html>
